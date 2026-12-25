@@ -51,6 +51,15 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <include
+            android:id="@+id/voicePlayer"
+            layout="@layout/view_voice_player"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/syncStateView" />
+
         <im.vector.app.features.location.live.LiveLocationStatusView
             android:id="@+id/liveLocationStatusIndicator"
             android:layout_width="0dp"
@@ -58,7 +67,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/syncStateView"
+            app:layout_constraintTop_toBottomOf="@id/voicePlayer"
             tools:visibility="visible" />
 
         <im.vector.app.features.call.conference.RemoveJitsiWidgetView

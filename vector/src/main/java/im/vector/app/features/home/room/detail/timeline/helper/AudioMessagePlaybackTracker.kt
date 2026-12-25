@@ -7,6 +7,7 @@
 
 package im.vector.app.features.home.room.detail.timeline.helper
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import javax.inject.Inject
@@ -14,6 +15,27 @@ import javax.inject.Singleton
 
 @Singleton
 class AudioMessagePlaybackTracker @Inject constructor() {
+
+    val speedListeners = mutableSetOf<(Float) -> Unit>()
+
+    fun speed(context: Context): Float = context.getSharedPreferences("voice_player", Context.MODE_PRIVATE)
+            .getFloat("speed", 1f)
+
+    fun cycleSpeed(context: Context) {
+        val value = when (speed(context)) {
+            1f -> 1.5f
+            1.5f -> 2f
+            else -> 1f
+        }
+        context.getSharedPreferences("voice_player", Context.MODE_PRIVATE).edit().putFloat("speed", value).apply()
+        speedListeners.toList().forEach { it(value) }
+    }
+
+    fun speedLabel(value: Float) = when (value) {
+        1.5f -> "1.5×"
+        2f -> "2×"
+        else -> "1×"
+    }
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val listeners = mutableMapOf<String, Listener>()

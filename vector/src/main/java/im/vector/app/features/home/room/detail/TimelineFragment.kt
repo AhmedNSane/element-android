@@ -324,6 +324,7 @@ class TimelineFragment :
         lazyLoadedViews.bind(views)
         setupToolbar(views.roomToolbar)
                 .allowBack()
+        VoicePlayerBar(views.voicePlayer, messageComposerViewModel, timelineViewModel, audioMessagePlaybackTracker).bind(viewLifecycleOwner)
         setupRecyclerView()
         setupNotificationView()
         setupJumpToReadMarkerView()

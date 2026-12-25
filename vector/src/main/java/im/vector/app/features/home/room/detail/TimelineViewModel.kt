@@ -1455,9 +1455,13 @@ class TimelineViewModel @AssistedInject constructor(
         }
     }
 
+    var voiceTimeline: List<TimelineEvent> = emptyList()
+        private set
+
     override fun onTimelineUpdated(snapshot: List<TimelineEvent>) {
         viewModelScope.launch {
             // tryEmit doesn't work with SharedFlow without cache
+            voiceTimeline = snapshot
             timelineEvents.emit(snapshot)
             navigateToThreadEventIfNeeded(snapshot)
         }

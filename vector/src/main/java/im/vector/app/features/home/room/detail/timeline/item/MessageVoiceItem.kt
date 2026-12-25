@@ -66,6 +66,17 @@ abstract class MessageVoiceItem : AbsMessageItem<MessageVoiceItem.Holder>() {
 
     override fun bind(holder: Holder) {
         super.bind(holder)
+        holder.voiceSpeed.isVisible = android.os.Build.VERSION.SDK_INT >= 23
+        holder.speedUpdate?.let { audioMessagePlaybackTracker.speedListeners.remove(it) }
+        val update: (Float) -> Unit = { speed ->
+            val label = audioMessagePlaybackTracker.speedLabel(speed)
+            holder.voiceSpeed.text = label
+            holder.voiceSpeed.contentDescription = holder.view.context.getString(R.string.voice_player_speed, label)
+        }
+        holder.speedUpdate = update
+        audioMessagePlaybackTracker.speedListeners.add(update)
+        update(audioMessagePlaybackTracker.speed(holder.view.context))
+        holder.voiceSpeed.setOnClickListener { audioMessagePlaybackTracker.cycleSpeed(it.context) }
         renderSendState(holder.voiceLayout, null)
         if (!attributes.informationData.sendState.hasFailed()) {
             contentUploadStateTrackerBinder.bind(attributes.informationData.eventId, izLocalFile, holder.progressLayout)
@@ -115,6 +126,7 @@ abstract class MessageVoiceItem : AbsMessageItem<MessageVoiceItem.Holder>() {
         }
 
         audioMessagePlaybackTracker.track(attributes.informationData.eventId) { state ->
+            holder.voiceSpeed.alpha = if (state is AudioMessagePlaybackTracker.Listener.State.Playing) 1f else 0.7f
             when (state) {
                 is AudioMessagePlaybackTracker.Listener.State.Error,
                 is AudioMessagePlaybackTracker.Listener.State.Idle -> renderIdleState(holder, waveformColorIdle, waveformColorPlayed)
@@ -151,6 +163,8 @@ abstract class MessageVoiceItem : AbsMessageItem<MessageVoiceItem.Holder>() {
     private fun formatPlaybackTime(time: Int) = DateUtils.formatElapsedTime((time / 1000).toLong())
 
     override fun unbind(holder: Holder) {
+        holder.speedUpdate?.let { audioMessagePlaybackTracker.speedListeners.remove(it) }
+        holder.speedUpdate = null
         super.unbind(holder)
         contentUploadStateTrackerBinder.unbind(attributes.informationData.eventId)
         contentDownloadStateTrackerBinder.unbind(mxcUrl)
@@ -161,6 +175,8 @@ abstract class MessageVoiceItem : AbsMessageItem<MessageVoiceItem.Holder>() {
 
     class Holder : AbsMessageItem.Holder(STUB_ID) {
         val voicePlaybackLayout by bind<View>(R.id.voicePlaybackLayout)
+        var speedUpdate: ((Float) -> Unit)? = null
+        val voiceSpeed by bind<TextView>(R.id.voiceSpeed)
         val voiceLayout by bind<ViewGroup>(R.id.voiceLayout)
         val voicePlaybackControlButton by bind<ImageButton>(R.id.voicePlaybackControlButton)
         val voicePlaybackTime by bind<TextView>(R.id.voicePlaybackTime)

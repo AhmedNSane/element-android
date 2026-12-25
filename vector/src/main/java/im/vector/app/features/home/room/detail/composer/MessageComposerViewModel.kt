@@ -42,6 +42,9 @@ import im.vector.app.features.voicebroadcast.usecase.GetVoiceBroadcastStateEvent
 import im.vector.app.features.voicebroadcast.voiceBroadcastId
 import im.vector.lib.core.utils.timer.Clock
 import im.vector.lib.strings.CommonStrings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -97,6 +100,7 @@ class MessageComposerViewModel @AssistedInject constructor(
     private var currentComposerText: CharSequence = ""
 
     init {
+        audioMessageHelper.onVoiceError = { _viewEvents.post(MessageComposerViewEvents.VoicePlaybackOrRecordingFailure(it)) }
         if (room != null) {
             loadDraftIfAny(room)
             observePowerLevelAndEncryption(room)
@@ -925,6 +929,7 @@ class MessageComposerViewModel @AssistedInject constructor(
             _viewEvents.post(MessageComposerViewEvents.VoicePlaybackOrRecordingFailure(VoiceFailure.VoiceBroadcastInProgress))
         } else {
             try {
+                pendingAudio?.cancel()
                 audioMessageHelper.startRecording(room.roomId)
                 setState { copy(voiceRecordingUiState = VoiceMessageRecorderView.RecordingUiState.Recording(clock.epochMillis())) }
             } catch (failure: Throwable) {
@@ -954,14 +959,29 @@ class MessageComposerViewModel @AssistedInject constructor(
         handleEnterRegularMode(MessageComposerAction.EnterRegularMode(fromSharing = false))
     }
 
+    val voicePlayer get() = audioMessageHelper
+    private var pendingAudio: Job? = null
+
+    fun closeVoicePlayer() {
+        pendingAudio?.cancel()
+        pendingAudio = null
+        audioMessageHelper.stopPlayback()
+    }
+
     private fun handlePlayOrPauseVoicePlayback(action: MessageComposerAction.PlayOrPauseVoicePlayback) {
-        viewModelScope.launch(Dispatchers.IO) {
+        pendingAudio?.cancel()
+        if (audioMessageHelper.toggleExisting(action.eventId)) return
+        audioMessageHelper.stopPlayback()
+        val isVoice = action.messageAudioContent.voiceMessageIndicator != null
+        if (isVoice) audioMessageHelper.showPendingVoice(action.eventId)
+        pendingAudio = viewModelScope.launch(Dispatchers.Main.immediate) {
             try {
-                // Download can fail
-                val audioFile = session.fileService().downloadFile(action.messageAudioContent)
-                // Play can fail
-                audioMessageHelper.startOrPausePlayback(action.eventId, audioFile)
+                val audioFile = withContext(Dispatchers.IO) { session.fileService().downloadFile(action.messageAudioContent) }
+                audioMessageHelper.startOrPausePlayback(action.eventId, audioFile, isVoice)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: Throwable) {
+                audioMessageHelper.stopPlayback()
                 _viewEvents.post(MessageComposerViewEvents.VoicePlaybackOrRecordingFailure(failure))
             }
         }
@@ -969,6 +989,7 @@ class MessageComposerViewModel @AssistedInject constructor(
 
     private fun handlePlayOrPauseRecordingPlayback() {
         try {
+            pendingAudio?.cancel()
             audioMessageHelper.startOrPauseRecordingPlayback()
         } catch (failure: Throwable) {
             _viewEvents.post(MessageComposerViewEvents.VoicePlaybackOrRecordingFailure(failure))
@@ -976,6 +997,7 @@ class MessageComposerViewModel @AssistedInject constructor(
     }
 
     fun endAllVoiceActions(deleteRecord: Boolean = true) {
+        pendingAudio?.cancel()
         audioMessageHelper.stopTracking()
         audioMessageHelper.stopAllVoiceActions(deleteRecord)
     }
@@ -1003,6 +1025,7 @@ class MessageComposerViewModel @AssistedInject constructor(
 
     private fun handleEntersBackground(room: Room, composerText: String) {
         // Always stop all voice actions. It may be playing in timeline or active recording
+        pendingAudio?.cancel()
         val playingAudioContent = audioMessageHelper.stopAllVoiceActions(deleteRecord = false)
         // TODO remove this when there will be a listening indicator outside of the timeline
         voiceBroadcastHelper.pausePlayback()

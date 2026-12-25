@@ -1,0 +1,12 @@
+<resources>
+    <string name="voice_player_previous">Previous voice message</string>
+    <string name="voice_player_next">Next voice message</string>
+    <string name="voice_player_speed">Change playback speed, currently %1$s</string>
+    <string name="voice_player_autoplay_on">Autoplay on. Tap to disable</string>
+    <string name="voice_player_autoplay_off">Autoplay off. Tap to enable</string>
+    <string name="voice_player_close">Close voice player</string>
+    <string name="voice_player_mute">Mute voice messages</string>
+    <string name="voice_player_unmute">Unmute voice messages</string>
+    <string name="voice_player_seek">Seek in voice message</string>
+    <string name="voice_player_jump">Jump to voice message from %1$s, %2$s</string>
+</resources>

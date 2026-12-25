@@ -255,14 +255,19 @@ android {
         }
 
         release {
-            resValue "string", "app_name", "Element Classic"
+            if (project.hasProperty("voicePlayer")) {
+                applicationIdSuffix ".voice"
+                resValue "string", "app_name", "Element Voice"
+            } else {
+                resValue "string", "app_name", "Element Classic"
+            }
             postprocessing {
                 // FIXME Set to true.
                 removeUnusedCode false
-                removeUnusedResources true
+                removeUnusedResources(!project.hasProperty("voicePlayer"))
                 // Obfuscation is required by Google Play. Use the generated mapping.txt file to retrace stack traces.
-                obfuscate true
-                optimizeCode true
+                obfuscate(!project.hasProperty("voicePlayer"))
+                optimizeCode(!project.hasProperty("voicePlayer"))
                 proguardFiles 'proguard-rules.pro'
             }
             // signingConfig signingConfigs.release
