@@ -3,6 +3,7 @@
  */
 package im.vector.app.features.home.room.detail
 
+import im.vector.app.features.home.room.detail.composer.voice.VoiceMessageConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -12,6 +13,15 @@ import org.matrix.android.sdk.api.session.room.sender.SenderInfo
 import org.matrix.android.sdk.api.session.room.timeline.TimelineEvent
 
 class VoicePlayerBarTest {
+    @Test
+    fun recordingLimitUsesMillisecondsAndRequiresExplicitUnlimited() {
+        val config = VoiceMessageConfig(3_600_000L)
+        listOf("5", "15", "30", "60").forEach { assertEquals(it.toLong() * 60_000L, config.limitFor(it)) }
+        assertNull(config.limitFor("unlimited"))
+        assertEquals(3_600_000L, config.limitFor(null))
+        assertEquals(3_600_000L, config.limitFor("bad"))
+    }
+
     private val voice = mapOf(
             "msgtype" to "m.audio", "body" to "Voice", "url" to "mxc://example.org/note",
             "org.matrix.msc3245.voice" to emptyMap<String, Any>()

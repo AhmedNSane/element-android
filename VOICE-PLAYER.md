@@ -2,6 +2,10 @@
 
 Based on Element Classic 1.6.70, commit `06ae34f17c380325de2c6cdcd6ce11ba5d6dff88`.
 
+## Recording length
+
+Under Settings → Preferences → Message editor, choose a voice message recording limit of 5, 15, 30 or 60 minutes (default), or Unlimited. Unlimited removes the client timer only. The homeserver and proxy upload limits still apply.
+
 ## Using the player
 
 Tap a voice message to start. The player sits below the room header and stays visible while you scroll. Tap the sender and time to return to the message. The previous and next buttons move through consecutive loaded notes, and the list icon next to speed toggles autoplay. A dimmed list icon means autoplay is off. Tap the cross to close the player or cancel a pending download.

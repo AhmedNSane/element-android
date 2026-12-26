@@ -44,6 +44,15 @@
 
     <im.vector.app.core.preference.VectorPreferenceCategory android:title="@string/settings_category_composer">
 
+        <im.vector.app.core.preference.VectorListPreference
+            android:defaultValue="60"
+            android:entries="@array/voice_limit_entries"
+            android:entryValues="@array/voice_limit_values"
+            android:key="voice_recording_limit_minutes"
+            android:summary="%s"
+            android:title="@string/voice_recording_limit"
+            app:iconSpaceReserved="false" />
+
         <im.vector.app.core.preference.VectorSwitchPreference
             android:defaultValue="false"
             android:key="SETTINGS_ENABLE_MARKDOWN_KEY"

@@ -11,6 +11,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.preference.PreferenceManager
 import dagger.hilt.android.AndroidEntryPoint
 import im.vector.app.R
 import im.vector.app.core.hardware.vibrate
@@ -55,6 +56,7 @@ class VoiceMessageRecorderView @JvmOverloads constructor(
     private lateinit var voiceMessageViews: VoiceMessageViews
     lateinit var callback: Callback
 
+    private var recordingLimitMs: Long? = null
     private var recordingTicker: CountUpTimer? = null
     private var lastKnownState: RecordingUiState? = null
     private var dragState: DraggingState = DraggingState.Ignored
@@ -178,6 +180,8 @@ class VoiceMessageRecorderView @JvmOverloads constructor(
     }
 
     private fun startRecordingTicker(startFromLocked: Boolean, startAt: Long) {
+        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
+        recordingLimitMs = voiceMessageConfig.limitFor(preferences.getString(VoiceMessageConfig.LIMIT_KEY, null))
         val startMs = ((clock.epochMillis() - startAt)).coerceAtLeast(0)
         recordingTicker?.stop()
         recordingTicker = CountUpTimer().apply {
@@ -192,7 +196,7 @@ class VoiceMessageRecorderView @JvmOverloads constructor(
 
     private fun onRecordingTick(isLocked: Boolean, milliseconds: Long) {
         voiceMessageViews.renderRecordingTimer(isLocked, milliseconds / 1_000)
-        val timeDiffToRecordingLimit = voiceMessageConfig.lengthLimitMs - milliseconds
+        val timeDiffToRecordingLimit = (recordingLimitMs ?: return) - milliseconds
         if (timeDiffToRecordingLimit <= 0) {
             post {
                 callback.onRecordingLimitReached()
